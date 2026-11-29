@@ -1,0 +1,22 @@
+{
+  "name": "AI OS — Civic Services",
+  "short_name": "AI OS",
+  "description": "From Human Communication to Intelligent Action.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#edf6f3",
+  "theme_color": "#edf6f3",
+  "icons": [
+    {
+      "src": "/icons/ai-os-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/ai-os-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

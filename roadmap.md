@@ -1,0 +1,5 @@
+- [x] Build the AI OS civic visual system and shared responsive navigation.
+- [x] Add the Home, Assistant, Services, complaint, certificate and tracking pages.
+- [x] Add coherent secondary service, community and operations pages with demo data.
+- [x] Verify routes, workflow interactions, responsive presentation and preview health.
+- [x] Add the install prompt and offline-friendly app shell requested in the PWA section.
