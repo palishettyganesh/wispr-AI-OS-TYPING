@@ -19,6 +19,31 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     language: str = "en"
     session_id: str | None = None
+    input_type: str = "text"
+    country_code: str = "IN"
+    user_id: str | None = None
+    source: str = "web"
+    device: dict = Field(default_factory=dict)
+    application: dict = Field(default_factory=dict)
+    screen_context: dict = Field(default_factory=dict)
+    location: dict | None = None
+    collected_fields: dict = Field(default_factory=dict)
+    permissions: list[str] = Field(default_factory=list)
+
+
+class RuntimePlanRequest(BaseModel):
+    input_type: str = "text"
+    content: str = Field(min_length=1, max_length=4000)
+    language: str = "en"
+    country_code: str = "IN"
+    user_id: str | None = None
+    source: str = "web"
+    device: dict = Field(default_factory=dict)
+    application: dict = Field(default_factory=dict)
+    screen_context: dict = Field(default_factory=dict)
+    location: dict | None = None
+    conversation: dict = Field(default_factory=dict)
+    permissions: list[str] = Field(default_factory=list)
 
 
 class ComplaintCreate(BaseModel):

@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Activity,
+  AppWindow,
   AlertTriangle,
   ArrowDownRight,
   ArrowRight,
@@ -25,17 +26,20 @@ import {
   HeartPulse,
   Lightbulb,
   Landmark,
+  Keyboard,
   MapPin,
   MapPinned,
   MessageCircle,
   Navigation,
   Phone,
+  PlugZap,
   Search,
   ShieldCheck,
   Sparkles,
   UsersRound,
   Waves,
   Wifi,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,8 +47,10 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { PwaInstallCard } from "@/components/ai-os/pwa-install-card";
+import { sendChatMessage, type ChatResult } from "@/lib/ai-os-api";
 import {
   ACTION_STEPS,
+  ACTION_STEP_DETAILS,
   AGENT_SAMPLES,
   PAGE_CATALOG,
   RECENT_ACTIVITY,
@@ -58,29 +64,31 @@ import {
 import { FieldLabel, Metric, PageIntro, SectionHeading, ServiceIcon, StatusChip, Waveform } from "@/components/ai-os/ui";
 
 const quickActions: { page: PageId; label: string; detail: string; icon: LucideIcon }[] = [
+  { page: "integrations", label: "Connect another app", detail: "Explore browser, messaging, and shopping actions", icon: Workflow },
+  { page: "assistant", label: "Ask AI OS", detail: "Describe an outcome in your own words", icon: MessageCircle },
+  { page: "agents", label: "Discover AI agents", detail: "See which domain agents can help", icon: Sparkles },
   { page: "government", label: "Government services", detail: "Certificates and local support", icon: FileCheck2 },
-  { page: "schemes", label: "Banking & schemes", detail: "Explore benefit programs", icon: ShieldCheck },
-  { page: "education", label: "Education", detail: "Scholarships and exams", icon: GraduationCap },
-  { page: "navigation", label: "Find an office", detail: "Plan around your purpose", icon: MapPinned },
-  { page: "documents", label: "My documents", detail: "Prepare an application", icon: FileText },
-  { page: "emergency", label: "Emergency help", detail: "Quick contacts and actions", icon: HeartPulse },
-  { page: "contacts", label: "Useful contacts", detail: "People and service teams", icon: ContactRound },
-  { page: "accessibility", label: "Accessibility", detail: "Set communication options", icon: Sparkles },
-  { page: "community", label: "Smart community", detail: "Community sensor overview", icon: Waves },
+  { page: "navigation", label: "Maps & navigation", detail: "Find places and plan a route", icon: MapPinned },
+  { page: "documents", label: "Documents & camera", detail: "Share a file or image with context", icon: FileText },
+  { page: "community", label: "Connected devices", detail: "Explore a simulated IoT signal", icon: Waves },
+  { page: "schemes", label: "Benefits & schemes", detail: "One connected service domain", icon: ShieldCheck },
+  { page: "education", label: "Education services", detail: "Scholarships and learning support", icon: GraduationCap },
+  { page: "contacts", label: "Contacts", detail: "Permission-aware contact actions", icon: ContactRound },
+  { page: "accessibility", label: "Accessibility tools", detail: "Choose how AI OS communicates", icon: HeartPulse },
 ];
 
 const suggestedPrompts = [
-  "Income certificate apply cheyyali",
-  "Ma street lo water problem undi",
-  "Scholarship ki eligibility unda?",
-  "Nearest government office ekkada?",
-  "My complaint status cheppandi",
+  "Translate this page into Telugu",
+  "Draft a message to Ravi that I will be late",
+  "Find this product for less than 2,000",
+  "I need an income certificate",
+  "Report a water problem on my street",
 ];
 
 const assistantSummaryItems: { label: string; value: string; icon: LucideIcon }[] = [
-  { label: "Input", value: "Telugu + English", icon: MessageCircle },
-  { label: "Intent", value: "Water complaint", icon: Sparkles },
-  { label: "Next step", value: "Review before submit", icon: CheckCircle2 },
+  { label: "Input", value: "Selected text + request", icon: MessageCircle },
+  { label: "Intent", value: "Translate selected content", icon: Sparkles },
+  { label: "Next step", value: "Return result to browser", icon: CheckCircle2 },
 ];
 
 const educationTiles: { title: string; detail: string; icon: LucideIcon }[] = [
@@ -92,6 +100,7 @@ const educationTiles: { title: string; detail: string; icon: LucideIcon }[] = [
 
 export function HomePage() {
   const [query, setQuery] = useState("");
+  const [preferredLanguage, setPreferredLanguage] = useState("English");
   const [listening, setListening] = useState(false);
   const [fileName, setFileName] = useState("");
   const [trackingId, setTrackingId] = useState("");
@@ -99,10 +108,30 @@ export function HomePage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
 
+  useEffect(() => {
+    const savedLanguage = window.sessionStorage.getItem("ai-os-language");
+    if (savedLanguage) setPreferredLanguage(savedLanguage);
+  }, []);
+
   function startRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const request = query.trim().toLowerCase();
     if (!request) return;
+    if (request.includes("translat") || request.includes("summar") || request.includes("rewrite") || request.includes("grammar")) {
+      window.sessionStorage.setItem("ai-os-demo-app", "browser");
+      void navigate({ to: "/$page", params: { page: "integrations" } });
+      return;
+    }
+    if (request.includes("message") || request.includes("ravi") || request.includes("tell ")) {
+      window.sessionStorage.setItem("ai-os-demo-app", "messages");
+      void navigate({ to: "/$page", params: { page: "integrations" } });
+      return;
+    }
+    if (request.includes("product") || request.includes("shopping") || request.includes("cheaper")) {
+      window.sessionStorage.setItem("ai-os-demo-app", "shopping");
+      void navigate({ to: "/$page", params: { page: "integrations" } });
+      return;
+    }
     if (request.includes("water") || request.includes("complaint") || request.includes("street")) {
       void navigate({ to: "/complaint" });
       return;
@@ -124,10 +153,10 @@ export function HomePage() {
 
   return (
     <div className="space-y-8">
-      <section className="civic-hero p-6 sm:p-9 lg:p-11">
+      <section className="universal-hero p-6 sm:p-9 lg:p-11">
         <div className="relative z-10 max-w-3xl">
           <div className="mb-6 flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-primary-foreground/25 px-3 py-1 text-xs font-semibold">One place for public services</span>
+            <span className="rounded-full border border-primary-foreground/25 px-3 py-1 text-xs font-semibold">One AI layer · many apps and services</span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-foreground/10 px-3 py-1 text-xs">
               <span className="size-1.5 rounded-full bg-success" /> Demo workspace
             </span>
@@ -135,16 +164,16 @@ export function HomePage() {
           <p className="text-sm font-bold uppercase">From Human Communication to Intelligent Action.</p>
           <h1 className="mt-3 font-display text-4xl font-extrabold leading-tight sm:text-5xl">AI OS</h1>
           <p className="mt-3 max-w-xl text-base leading-7 text-primary-foreground/85">
-            Tell us what you need. AI OS understands, connects and helps you take action.
+            Speak, type, or share context. AI OS discovers an available capability, checks permission, and guides you to a result.
           </p>
 
           <form onSubmit={startRequest} className="mt-7 rounded-lg border border-primary-foreground/20 bg-surface p-3 text-foreground shadow-lg">
-            <label htmlFor="home-prompt" className="mb-1 block px-2 text-sm font-semibold text-foreground">What do you want to do?</label>
+            <label htmlFor="home-prompt" className="mb-1 block px-2 text-sm font-semibold text-foreground">What would you like AI OS to do?</label>
             <Textarea
               id="home-prompt"
               value={query}
               onChange={(event) => setQuery(event.currentTarget.value)}
-              placeholder="Tell AI OS in your own words…"
+              placeholder="Try: translate a page, draft a message, find a product, or start a civic service…"
               className="min-h-[74px] resize-y border-0 bg-transparent text-base shadow-none focus-visible:ring-0"
               aria-describedby="prompt-hint"
             />
@@ -161,12 +190,12 @@ export function HomePage() {
                 </Button>
                 <input ref={fileInput} className="sr-only" type="file" accept="image/*,.pdf" onChange={(event) => setFileName(event.currentTarget.files?.[0]?.name ?? "")} aria-label="Attach an image or document" />
                 <label htmlFor="home-language" className="sr-only">Choose language</label>
-                <select id="home-language" className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" defaultValue="English">
+                <select id="home-language" className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground" value={preferredLanguage} onChange={(event) => { setPreferredLanguage(event.currentTarget.value); window.sessionStorage.setItem("ai-os-language", event.currentTarget.value); }}>
                   <option>English</option><option>తెలుగు</option><option>हिन्दी</option>
                 </select>
               </div>
               <Button type="submit" size="lg" className="min-h-11">
-                Start with AI OS <ArrowRight aria-hidden="true" />
+                Discover an action <ArrowRight aria-hidden="true" />
               </Button>
             </div>
             <p id="prompt-hint" className="px-2 pt-2 text-xs text-muted-foreground">
@@ -197,7 +226,7 @@ export function HomePage() {
       </section>
 
       <section aria-labelledby="quick-actions-title">
-        <SectionHeading title="Start with a service" detail="Choose a destination or just tell AI OS what you need." />
+        <SectionHeading title="Apps, agents & services" detail="AI OS uses declared capabilities from connected apps and service domains." />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {quickActions.map(({ page, label, detail, icon: Icon }) => (
             <Link key={page} to="/$page" params={{ page }} className="surface-panel group flex min-h-24 items-center gap-4 p-4 no-underline transition hover:border-primary/40 hover:shadow-md">
@@ -261,11 +290,55 @@ export function HomePage() {
 export function AssistantPage() {
   const [listening, setListening] = useState(false);
   const [subtitles, setSubtitles] = useState(true);
-  const [location, setLocation] = useState("Current location detected");
+  const [chatInput, setChatInput] = useState("");
+  const [lastMessage, setLastMessage] = useState("");
+  const [chatResult, setChatResult] = useState<ChatResult | null>(null);
+  const [chatStatus, setChatStatus] = useState("");
+  const [chatBusy, setChatBusy] = useState(false);
+  const navigate = useNavigate();
+
+  async function submitChat(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const message = chatInput.trim();
+    if (!message || chatBusy) return;
+    setLastMessage(message);
+    setChatBusy(true);
+    setChatStatus("");
+    try {
+      setChatResult(await sendChatMessage({ message, language: "en" }));
+      setChatInput("");
+    } catch (error) {
+      const normalized = message.toLowerCase();
+      const intent = normalized.includes("water") || normalized.includes("complaint") || normalized.includes("street")
+        ? "CREATE_COMPLAINT"
+        : normalized.includes("track") || normalized.includes("status")
+          ? "TRACK_COMPLAINT"
+          : normalized.includes("certificate") || normalized.includes("income")
+            ? "INCOME_CERTIFICATE"
+            : "UNKNOWN";
+      setChatResult({
+        intent,
+        confidence: intent === "UNKNOWN" ? 0.2 : 0.65,
+        agent: null,
+        response: intent === "UNKNOWN"
+          ? "No backend response was available, so this is a local demo reply. Try a water complaint, request status, or income certificate prompt."
+          : `No backend response was available. In this local demo, I matched your request to ${intent.toLowerCase().replaceAll("_", " ")}. Start the backend to see its full action plan.`,
+        requires_confirmation: false,
+        next_action: "DEMO_ONLY",
+        plan: { status: "DEMO_ONLY" },
+        session_id: "local-demo",
+        model_provider: "local-demo",
+      });
+      const reason = error instanceof Error ? error.message : "request failed";
+      setChatStatus(`Chat request failed (${reason}); showing a local demo response.`);
+    } finally {
+      setChatBusy(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
-      <PageIntro eyebrow="Your public service assistant" title="AI OS Assistant" description="Ask in your own words. Review the service AI OS found before anything is submitted." action={<StatusChip tone="success">Ready to help</StatusChip>} />
+      <PageIntro eyebrow="Universal assistant" title="AI OS Assistant" description="Ask in your own words. AI OS discovers matching capabilities and shows the action before it proceeds." action={<StatusChip tone="success">Ready to help</StatusChip>} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section className="surface-panel flex min-h-[620px] flex-col p-4 sm:p-6" aria-label="AI OS conversation">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
@@ -273,7 +346,7 @@ export function AssistantPage() {
               <span className="app-brand-mark"><Sparkles aria-hidden="true" className="size-5" /></span>
               <div><p className="font-semibold text-foreground">AI OS Assistant</p><p className="text-xs text-muted-foreground">Language: English / తెలుగు / हिन्दी</p></div>
             </div>
-            <StatusChip tone="neutral">Telugu + English detected</StatusChip>
+            <StatusChip tone="neutral">Browser context · Demo</StatusChip>
           </div>
           <div className="flex-1 space-y-5 py-6">
             <div className="ml-auto max-w-[86%] rounded-lg bg-secondary px-4 py-3 text-foreground">
@@ -281,20 +354,30 @@ export function AssistantPage() {
             </div>
             <div className="max-w-[94%] rounded-lg border border-border bg-background px-4 py-4 text-foreground">
               <div className="flex items-center gap-2 text-sm font-semibold"><Sparkles aria-hidden="true" className="size-4 text-primary" /> AI OS</div>
-              <p className="mt-2 leading-7">I can help report this issue. I detected a possible water-related civic complaint.</p>
+              <p className="mt-2 leading-7">I found an app capability that matches your request. I’ll use only the context shared for this action and return the result to the current experience.</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-md bg-muted p-3"><p className="text-xs font-semibold uppercase text-muted-foreground">Detected intent</p><p className="mt-1 font-semibold">Water infrastructure complaint</p></div>
-                <div className="rounded-md bg-muted p-3"><p className="text-xs font-semibold uppercase text-muted-foreground">Location</p><p className="mt-1 font-semibold">{location}</p></div>
+                <div className="rounded-md bg-muted p-3"><p className="text-xs font-semibold uppercase text-muted-foreground">Discovered capability</p><p className="mt-1 font-semibold">TRANSLATE_SELECTION · Browser</p></div>
+                <div className="rounded-md bg-muted p-3"><p className="text-xs font-semibold uppercase text-muted-foreground">Context scope</p><p className="mt-1 font-semibold">Selected paragraph only</p></div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
-                <Button asChild><Link to="/complaint">Create complaint <ArrowRight aria-hidden="true" /></Link></Button>
-                <Button variant="outline" onClick={() => setLocation((value) => value === "Current location detected" ? "Ward 12 · Lake Road" : "Current location detected")}>Change location</Button>
-                <Button variant="ghost" onClick={() => setLocation("Location not attached")}>Cancel</Button>
+                <Button onClick={() => { window.sessionStorage.setItem("ai-os-demo-app", "browser"); void navigate({ to: "/$page", params: { page: "integrations" } }); }}>Review integration flow <ArrowRight aria-hidden="true" /></Button>
+                <Button variant="outline" onClick={() => setSubtitles((value) => !value)}>Toggle result preview</Button>
               </div>
             </div>
           </div>
           {listening ? <div className="mb-3 rounded-md bg-secondary/60 p-3 text-sm text-primary"><Waveform label="Listening demo waveform" /><p className="mt-1 text-center">Listening… “Ma street lo water problem undi”</p></div> : null}
+          {chatResult ? <div className="mb-3 rounded-md border border-primary/20 bg-background p-4" aria-live="polite">
+            <p className="text-xs font-semibold text-muted-foreground">You · {lastMessage}</p>
+            <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold text-foreground">AI OS response</p><StatusChip tone="neutral">{chatResult.model_provider} · {chatResult.intent}</StatusChip></div>
+            <p className="mt-2 text-sm leading-6 text-foreground">{chatResult.response}</p>
+            <p className="mt-2 text-xs text-muted-foreground">Plan: {chatResult.plan.status} · No external action was executed.</p>
+            {chatStatus ? <p className="mt-2 text-xs text-muted-foreground">{chatStatus}</p> : null}
+          </div> : null}
           <div className="border-t border-border pt-4">
+            <form onSubmit={(event) => void submitChat(event)} className="mb-4 flex gap-2">
+              <Input aria-label="Message AI OS" value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="Describe what you need help with…" maxLength={4000} />
+              <Button type="submit" disabled={chatBusy || !chatInput.trim()}>{chatBusy ? "Thinking…" : "Send"}<ArrowRight aria-hidden="true" /></Button>
+            </form>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex gap-2">
                 <Button type="button" variant={listening ? "default" : "outline"} onClick={() => setListening((value) => !value)} aria-pressed={listening}><MessageCircle aria-hidden="true" />{listening ? "Stop listening" : "Voice demo"}</Button>
@@ -302,7 +385,7 @@ export function AssistantPage() {
               </div>
               <span className="text-xs text-muted-foreground">Voice capture and service integrations are demo-only.</span>
             </div>
-            {subtitles ? <p className="mt-3 border-l-2 border-primary pl-3 text-sm text-muted-foreground">Subtitle: I found a water-related service. Review the details before continuing.</p> : null}
+            {subtitles ? <p className="mt-3 border-l-2 border-primary pl-3 text-sm text-muted-foreground">Preview: translation output is returned to the browser context after the action is verified.</p> : null}
           </div>
         </section>
 
@@ -319,11 +402,11 @@ export function AssistantPage() {
             </div>
           </div>
           <div className="surface-panel p-5">
-            <h2 className="font-display font-bold text-foreground">Suggested next steps</h2>
+            <h2 className="font-display font-bold text-foreground">Explore the platform</h2>
             <div className="mt-3 grid gap-1">
-              <Link to="/complaint" className="flex items-center justify-between py-2 text-sm text-foreground"><span>Report a civic issue</span><ArrowRight className="size-4 text-primary" /></Link>
-              <Link to="/income-certificate" className="flex items-center justify-between py-2 text-sm text-foreground"><span>Apply for a certificate</span><ArrowRight className="size-4 text-primary" /></Link>
-              <Link to="/$page" params={{ page: "navigation" }} className="flex items-center justify-between py-2 text-sm text-foreground"><span>Find a service office</span><ArrowRight className="size-4 text-primary" /></Link>
+              <Link to="/$page" params={{ page: "integrations" }} className="flex items-center justify-between py-2 text-sm text-foreground"><span>App integration levels</span><ArrowRight className="size-4 text-primary" /></Link>
+              <Link to="/$page" params={{ page: "agents" }} className="flex items-center justify-between py-2 text-sm text-foreground"><span>Discover domain agents</span><ArrowRight className="size-4 text-primary" /></Link>
+              <Link to="/$page" params={{ page: "government" }} className="flex items-center justify-between py-2 text-sm text-foreground"><span>Government service domain</span><ArrowRight className="size-4 text-primary" /></Link>
             </div>
           </div>
         </aside>
@@ -394,7 +477,9 @@ export function GovernmentServicesPage() {
 
 function PageScreen({ page }: { page: PageId }) {
   switch (page) {
+    case "home": return <HomePage />;
     case "assistant": return <AssistantPage />;
+    case "integrations": return <IntegrationPlayground />;
     case "government": return <GovernmentServicesPage />;
     case "schemes": return <SchemesPage />;
     case "education": return <EducationPage />;
@@ -419,6 +504,132 @@ function PageScreen({ page }: { page: PageId }) {
 
 export function PageContent({ page }: { page: PageId }) {
   return <PageScreen page={page} />;
+}
+
+type IntegrationDemoId = "messages" | "browser" | "shopping";
+type IntegrationDemoState = "idle" | "permission" | "confirmation" | "ready" | "complete";
+
+const integrationDemos: Record<IntegrationDemoId, {
+  app: string;
+  context: string;
+  request: string;
+  capability: string;
+  permission?: string;
+  confirmation: boolean;
+  result: string;
+}> = {
+  messages: {
+    app: "Messaging app",
+    context: "A message composer is open. The user selected Ravi as the recipient.",
+    request: "Tell Ravi I will reach in 20 minutes.",
+    capability: "CREATE_MESSAGE · Messaging app",
+    permission: "Use the selected contact and create a message draft",
+    confirmation: true,
+    result: "A message draft for Ravi was created in the simulated messaging app. It was not sent.",
+  },
+  browser: {
+    app: "Browser",
+    context: "The user selected a paragraph on a sample page and chose Telugu as the output language.",
+    request: "Translate the selected text into Telugu.",
+    capability: "TRANSLATE_SELECTION · Browser",
+    confirmation: false,
+    result: "The selected sample text was translated in the demo result panel.",
+  },
+  shopping: {
+    app: "Shopping app",
+    context: "A sample product page is open. Product name and displayed price are shared as permitted context.",
+    request: "Find this product for less than ₹2,000.",
+    capability: "SEARCH_PRODUCTS · Shopping app",
+    confirmation: false,
+    result: "Two sample matching products were returned. No purchase was made.",
+  },
+};
+
+const integrationStages = [
+  { title: "Invoke AI OS", detail: "The user calls AI OS from an app action, share menu, keyboard, or SDK button." },
+  { title: "Receive permitted context", detail: "The source app shares only the selected text, screen, or fields the user allowed." },
+  { title: "Discover capability", detail: "AI OS checks the app registry for an action this app has declared." },
+  { title: "Plan the action", detail: "The planner matches the request to an action and lists required inputs and permissions." },
+  { title: "Check permission", detail: "AI OS checks whether this action may use the requested app data." },
+  { title: "Ask for confirmation", detail: "The user reviews the exact action before any sensitive operation proceeds." },
+  { title: "Execute in the app", detail: "The app's declared capability handles the action. AI OS does not control arbitrary app screens." },
+  { title: "Verify the result", detail: "The app returns a result state that AI OS can check." },
+  { title: "Return the result", detail: "AI OS shows the user what happened, including whether anything was actually sent or changed." },
+];
+
+function IntegrationPlayground() {
+  const [selected, setSelected] = useState<IntegrationDemoId>("messages");
+  const [state, setState] = useState<IntegrationDemoState>("idle");
+  const demo = integrationDemos[selected];
+  const completedStages = state === "idle" ? 0 : state === "permission" ? 4 : state === "confirmation" ? 5 : state === "ready" ? 6 : 9;
+
+  useEffect(() => {
+    const requestedDemo = window.sessionStorage.getItem("ai-os-demo-app");
+    if (requestedDemo && Object.hasOwn(integrationDemos, requestedDemo)) {
+      setSelected(requestedDemo as IntegrationDemoId);
+      window.sessionStorage.removeItem("ai-os-demo-app");
+    }
+  }, []);
+
+  function chooseDemo(id: IntegrationDemoId) {
+    setSelected(id);
+    setState("idle");
+  }
+
+  function begin() {
+    setState(demo.permission ? "permission" : demo.confirmation ? "confirmation" : "ready");
+  }
+
+  function grantPermission() {
+    setState(demo.confirmation ? "confirmation" : "ready");
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageIntro {...PAGE_CATALOG.integrations} action={<StatusChip tone="warning">Simulation only</StatusChip>} />
+
+      <div className="grid gap-3 md:grid-cols-3" role="group" aria-label="Choose a sample app integration">
+        {(["messages", "browser", "shopping"] as const).map((id) => (
+          <button key={id} type="button" aria-pressed={selected === id} onClick={() => chooseDemo(id)} className={`surface-panel flex min-h-24 items-center gap-3 p-4 text-left transition ${selected === id ? "border-primary ring-2 ring-primary/20" : "hover:border-primary/40"}`}>
+            <span className="grid size-10 place-items-center rounded-md bg-secondary text-primary"><AppWindow aria-hidden="true" className="size-5" /></span>
+            <span><span className="block font-semibold text-foreground">{integrationDemos[id].app}</span><span className="mt-1 block text-xs text-muted-foreground">{integrationDemos[id].capability}</span></span>
+          </button>
+        ))}
+      </div>
+
+      <section className="grid gap-3 md:grid-cols-3" aria-label="Three integration levels">
+        <article className="surface-soft flex items-start gap-3 p-4"><Keyboard aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" /><div><p className="text-xs font-bold uppercase text-primary">Level 1 · Input</p><h2 className="mt-1 text-sm font-semibold text-foreground">Keyboard and text tools</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Voice, translate, rewrite, summarize, and accessibility assistance in a text field.</p></div></article>
+        <article className="surface-soft flex items-start gap-3 p-4"><AppWindow aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" /><div><p className="text-xs font-bold uppercase text-primary">Level 2 · App</p><h2 className="mt-1 text-sm font-semibold text-foreground">App capability integration</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Apps declare supported actions through an SDK, share sheet, intent, or API.</p></div></article>
+        <article className="surface-soft flex items-start gap-3 p-4"><PlugZap aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" /><div><p className="text-xs font-bold uppercase text-primary">Level 3 · Service</p><h2 className="mt-1 text-sm font-semibold text-foreground">Provider adapters</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Maps, civic services, education, devices, and other authorized APIs.</p></div></article>
+      </section>
+
+      <div className="grid items-start gap-6 xl:grid-cols-[0.85fr_1.15fr]">
+        <section className="surface-panel space-y-5 p-5 sm:p-6" aria-labelledby="integration-request-title">
+          <div className="flex items-center gap-3"><span className="app-brand-mark"><Workflow aria-hidden="true" className="size-5" /></span><div><h2 id="integration-request-title" className="font-display text-lg font-bold text-foreground">Request from {demo.app}</h2><p className="text-xs text-muted-foreground">This card represents the other app's current screen.</p></div></div>
+          <div className="rounded-md bg-muted p-4"><p className="text-xs font-bold uppercase text-muted-foreground">Context shared by app</p><p className="mt-2 text-sm leading-6 text-foreground">{demo.context}</p></div>
+          <div className="rounded-md border border-primary/20 bg-primary/5 p-4"><p className="text-xs font-bold uppercase text-primary">User request</p><p className="mt-2 text-base font-semibold text-foreground">“{demo.request}”</p></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border p-4"><div><p className="text-xs font-bold uppercase text-muted-foreground">App capability</p><p className="mt-1 text-sm font-semibold text-foreground">{demo.capability}</p></div><StatusChip tone="info">Registered demo</StatusChip></div>
+          {state === "idle" ? <Button onClick={begin}>Invoke AI OS <ArrowRight aria-hidden="true" /></Button> : null}
+          {state === "permission" ? <div className="space-y-3 rounded-md border border-warning/30 bg-warning/10 p-4"><p className="text-sm font-semibold text-foreground">Permission needed</p><p className="text-sm text-muted-foreground">Allow AI OS to: {demo.permission}?</p><div className="flex gap-2"><Button onClick={grantPermission}>Allow for this demo</Button><Button variant="outline" onClick={() => setState("idle")}>Cancel</Button></div></div> : null}
+          {state === "confirmation" ? <div className="space-y-3 rounded-md border border-info/30 bg-info/10 p-4"><p className="text-sm font-semibold text-foreground">Review before continuing</p><p className="text-sm text-muted-foreground">AI OS will create a draft in the simulated messaging app. The message will not be sent.</p><div className="flex gap-2"><Button onClick={() => setState("ready")}>Confirm demo action</Button><Button variant="outline" onClick={() => setState("idle")}>Cancel</Button></div></div> : null}
+          {state === "ready" ? <div className="space-y-3"><p role="status" className="text-sm text-success">Permission and confirmation steps are complete for this simulation.</p><Button onClick={() => setState("complete")}>Run mock action <ArrowRight aria-hidden="true" /></Button></div> : null}
+          {state === "complete" ? <div className="rounded-md border border-success/25 bg-success/10 p-4" role="status"><p className="text-xs font-bold uppercase text-success">Verified demo result</p><p className="mt-2 text-sm leading-6 text-foreground">{demo.result}</p><Button variant="outline" className="mt-4" onClick={() => setState("idle")}>Reset simulation</Button></div> : null}
+        </section>
+
+        <section className="surface-panel p-5 sm:p-6" aria-labelledby="integration-flow-title">
+          <SectionHeading title="The middle process" detail="Each step shows how AI OS coordinates with an app without taking over that app." />
+          <ol className="space-y-0" id="integration-flow-title">
+            {integrationStages.map((stage, index) => {
+              const done = index < completedStages;
+              const active = state !== "idle" && index === completedStages && completedStages < integrationStages.length;
+              return <li key={stage.title} className="relative flex gap-3 pb-5 last:pb-0"><span className={`relative z-10 grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold ${done ? "bg-success/10 text-success" : active ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{done ? <Check aria-hidden="true" className="size-4" /> : index + 1}</span>{index < integrationStages.length - 1 ? <span className={`absolute bottom-0 left-[15px] top-8 w-px ${done ? "bg-success/40" : "bg-border"}`} /> : null}<div className="pt-0.5"><p className={`text-sm font-semibold ${done || active ? "text-foreground" : "text-muted-foreground"}`}>{stage.title}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{stage.detail}</p></div></li>;
+            })}
+          </ol>
+          <p className="mt-5 rounded-md bg-muted p-3 text-xs leading-5 text-muted-foreground">Teaching prototype: app data and actions are simulated in this page. No message is sent, product is purchased, or external site contacted.</p>
+        </section>
+      </div>
+    </div>
+  );
 }
 
 function SchemesPage() {
@@ -616,7 +827,7 @@ function AdminDashboard() {
 
 function SystemStatusPage() {
   return (
-    <div className="space-y-7"><PageIntro {...PAGE_CATALOG["system-status"]} action={<StatusChip tone="info">Presentation view</StatusChip>} /><section className="surface-panel p-5 sm:p-7"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{ACTION_STEPS.map((step, index) => <div key={step} className="relative flex min-h-24 items-center gap-4 rounded-md bg-muted p-4"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{index + 1}</span><div><p className="font-semibold text-foreground">{step}</p><p className="mt-1 text-xs text-muted-foreground">{["Voice · text · camera", "Language · intent · context", "Government · civic · education", "Consent and service scope", "Service action prepared", "Result and next step"][index]}</p></div>{index < ACTION_STEPS.length - 1 ? <ArrowDownRight aria-hidden="true" className="absolute -bottom-3 right-4 z-10 size-5 text-primary sm:hidden" /> : null}</div>)}</div></section><section className="surface-soft flex flex-wrap items-center justify-between gap-4 p-5"><div><h2 className="font-display text-lg font-bold text-foreground">Human communication → real-world result</h2><p className="mt-1 text-sm text-muted-foreground">AI OS prepares an action, asks for permission, then shows what happened.</p></div><Button asChild><Link to="/$page" params={{ page: "assistant" }}>Explore assistant <ArrowRight aria-hidden="true" /></Link></Button></section></div>
+    <div className="space-y-7"><PageIntro {...PAGE_CATALOG["system-status"]} action={<StatusChip tone="info">Runtime walkthrough · Demo</StatusChip>} /><section className="surface-panel p-5 sm:p-7"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{ACTION_STEPS.map((step, index) => <div key={step} className="relative flex min-h-24 items-center gap-4 rounded-md bg-muted p-4"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">{index + 1}</span><div><p className="font-semibold text-foreground">{step}</p><p className="mt-1 text-xs text-muted-foreground">{ACTION_STEP_DETAILS[index]}</p></div>{index < ACTION_STEPS.length - 1 ? <ArrowDownRight aria-hidden="true" className="absolute -bottom-3 right-4 z-10 size-5 text-primary sm:hidden" /> : null}</div>)}</div></section><section className="surface-soft flex flex-wrap items-center justify-between gap-4 p-5"><div><h2 className="font-display text-lg font-bold text-foreground">Human communication → verified result</h2><p className="mt-1 text-sm text-muted-foreground">The same runtime can serve a keyboard, web app, external app, service, or connected device.</p></div><Button asChild><Link to="/$page" params={{ page: "integrations" }}>Explore integration demo <ArrowRight aria-hidden="true" /></Link></Button></section></div>
   );
 }
 

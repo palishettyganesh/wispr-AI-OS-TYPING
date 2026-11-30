@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/ai-os/app-shell";
-import { PageContent } from "@/components/ai-os/page-content";
+import { HomePage, PageContent } from "@/components/ai-os/page-content";
+import { PublicWelcomePage } from "@/components/ai-os/public-welcome-page";
 import { isPageId, makePageHead, PAGE_CATALOG } from "@/lib/ai-os-data";
 
 export const Route = createFileRoute("/$page")({
@@ -16,5 +17,7 @@ export const Route = createFileRoute("/$page")({
 function PageRoute() {
   const { page: rawPage } = Route.useParams();
   const page = isPageId(rawPage) ? rawPage : "government";
+  if (page === "login") return <PublicWelcomePage />;
+  if (page === "home") return <AppShell><HomePage /></AppShell>;
   return <AppShell><PageContent page={page} /></AppShell>;
 }

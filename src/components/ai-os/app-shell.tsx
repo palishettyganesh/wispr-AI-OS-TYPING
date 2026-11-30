@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Activity,
@@ -22,6 +22,7 @@ import {
   UserRound,
   UsersRound,
   Waves,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,10 @@ import { cn } from "@/lib/utils";
 
 const mainLinks: { page: PageId; label: string; icon: LucideIcon }[] = [
   { page: "assistant", label: "AI Assistant", icon: MessageCircle },
+  { page: "integrations", label: "App Integrations Demo", icon: Workflow },
+  { page: "agents", label: "Agent Registry", icon: Sparkles },
+  { page: "model-gateway", label: "Model Capabilities", icon: Settings2 },
+  { page: "system-status", label: "AI OS Runtime", icon: Activity },
   { page: "government", label: "Government Services", icon: Landmark },
   { page: "schemes", label: "Banking & Schemes", icon: ShieldCheck },
   { page: "education", label: "Education", icon: GraduationCap },
@@ -102,7 +107,18 @@ function MobileLink({ page, label, icon: Icon, active, prominent = false }: {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [guestName, setGuestName] = useState("Guest Citizen");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  useEffect(() => {
+    const storedGuest = window.sessionStorage.getItem("ai-os-guest");
+    if (!storedGuest) return;
+    try {
+      const guest = JSON.parse(storedGuest) as { displayName?: string; role?: string };
+      if (guest.role === "CITIZEN" && guest.displayName) setGuestName(guest.displayName);
+    } catch {
+      window.sessionStorage.removeItem("ai-os-guest");
+    }
+  }, []);
   const segment = pathname.split("/").filter(Boolean)[0] ?? "";
   const page = isPageId(segment) ? segment : undefined;
   const activeSection = pathname === "/complaint" || pathname === "/income-certificate" || pathname === "/tracking"
@@ -113,23 +129,24 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="app-frame" data-collapsed={collapsed}>
       <aside className="app-sidebar" aria-label="Main navigation">
         <div className={cn("flex items-center gap-3 px-1", collapsed && "justify-center")}>
-          <Link to="/" className="app-brand-mark" aria-label="AI OS home">
+          <Link to="/$page" params={{ page: "home" }} className="app-brand-mark" aria-label="AI OS home">
             <Sparkles aria-hidden="true" className="size-5" />
           </Link>
           {!collapsed ? (
-            <Link to="/" className="min-w-0 text-foreground no-underline">
+            <Link to="/$page" params={{ page: "home" }} className="min-w-0 text-foreground no-underline">
               <span className="block font-display text-lg font-extrabold leading-tight">AI OS</span>
-              <span className="block truncate text-[11px] text-muted-foreground">Civic services</span>
+              <span className="block truncate text-[11px] text-muted-foreground">Universal AI layer</span>
             </Link>
           ) : null}
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
           <Link
-            to="/"
+            to="/$page"
+            params={{ page: "home" }}
             className="app-nav-link mb-1"
-            data-active={pathname === "/"}
-            aria-current={pathname === "/" ? "page" : undefined}
+            data-active={pathname === "/home"}
+            aria-current={pathname === "/home" ? "page" : undefined}
             aria-label="Home"
             title={collapsed ? "Home" : undefined}
           >
@@ -137,7 +154,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {!collapsed ? <span>Home</span> : null}
           </Link>
           <p className={cn("mb-2 mt-4 px-2 text-[10px] font-bold uppercase text-muted-foreground", collapsed && "sr-only")}>
-            Your services
+            Platform & connected domains
           </p>
           <nav className="grid gap-1">
             {mainLinks.map((item) => (
@@ -145,7 +162,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <p className={cn("mb-2 mt-5 px-2 text-[10px] font-bold uppercase text-muted-foreground", collapsed && "sr-only")}>
-            Preferences
+            User & privacy
           </p>
           <nav className="grid gap-1">
             {supportLinks.map((item) => (
@@ -155,11 +172,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className={cn("surface-soft flex items-center gap-2 p-2", collapsed && "justify-center")}>
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">K</span>
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">G</span>
           {!collapsed ? (
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-foreground">Kavya Reddy</p>
-              <p className="truncate text-[11px] text-muted-foreground">Citizen account</p>
+              <p className="truncate text-xs font-semibold text-foreground">{guestName}</p>
+              <p className="truncate text-[11px] text-muted-foreground">Citizen · guest session</p>
             </div>
           ) : null}
         </div>
@@ -180,7 +197,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="app-topbar">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className="size-2 rounded-full bg-success" aria-hidden="true" />
-            AI OS public services <span className="text-border">/</span> Demo workspace
+            Universal AI layer <span className="text-border">/</span> Demo workspace
           </div>
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost" size="icon" aria-label="View activity and alerts" title="Activity and alerts">
@@ -193,7 +210,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         <header className="mobile-topbar">
-          <Link to="/" className="flex items-center gap-2 text-foreground no-underline" aria-label="AI OS home">
+          <Link to="/$page" params={{ page: "home" }} className="flex items-center gap-2 text-foreground no-underline" aria-label="AI OS home">
             <span className="app-brand-mark size-9"><Sparkles aria-hidden="true" className="size-4" /></span>
             <span className="font-display font-extrabold">AI OS</span>
           </Link>
@@ -207,11 +224,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="app-content">{children}</main>
+        <main key={pathname} className="app-content page-enter">{children}</main>
       </div>
 
       <nav className="mobile-bottom-nav" aria-label="Quick navigation">
-        <Link to="/" className="mobile-nav-link" data-active={pathname === "/"} aria-label="Home" aria-current={pathname === "/" ? "page" : undefined}>
+        <Link to="/$page" params={{ page: "home" }} className="mobile-nav-link" data-active={pathname === "/home"} aria-label="Home" aria-current={pathname === "/home" ? "page" : undefined}>
           <House aria-hidden="true" className="size-5" /><span>Home</span>
         </Link>
         <MobileLink page="assistant" label="AI" icon={MessageCircle} active={activeSection === "assistant"} prominent />

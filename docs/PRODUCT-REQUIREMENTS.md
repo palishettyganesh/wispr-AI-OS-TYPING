@@ -2,13 +2,14 @@
 
 ## Product intent
 
-AI OS is a multilingual civic-services assistant. People describe a need by text or voice; the system identifies the service, gathers relevant details, asks permission before sensitive actions, and returns a trackable result. The existing Lovable/TanStack application is the citizen and operations interface. The Python API is the intelligence, integration, and persistence layer.
+AI OS is a universal, multilingual interaction and action layer for web, Android, external apps, services, and devices. People can speak, type, share context, or use accessibility input; AI OS resolves intent and context, discovers an app-declared capability, plans an action, checks permissions, requests confirmation when needed, and returns a verified result. Civic services remain one connected domain inside this broader platform.
 
 ## Current repository and implementation boundary
 
 - The web frontend is the repository-root Vite/TanStack Start app (`src/routes`, `src/components`, `src/lib`). It is not moved under `frontend/`: TanStack Start, Lovable configuration, and the existing build scripts depend on this layout.
 - `frontend/` contains frontend-to-backend integration documentation and API contract references.
-- `backend/` is a separate FastAPI service. Its initial implementation is deliberately mock-first; it does not claim that government, identity, messaging, maps, OCR, speech, or AI providers are connected.
+- `backend/` is a separate FastAPI service. Its initial implementation is deliberately mock-first; government, identity, messaging, maps, OCR, and speech providers are not connected. Chat has an optional server-side Gemini adapter when explicitly configured.
+- The newer `docs/AI_OS_API_Integration_and_Backend_PRD.docx` prioritizes a vertical integration slice: backend health, a centralized frontend API client, chat/model routing, then voice and additional domains. Chat has an optional server-side Gemini adapter; deterministic mock remains the default.
 - The source of backend requirements is `prd/AI OS — MASTER BACKEND PRD.pdf`. This document maps those requirements to this repository and records the current demo behavior.
 - Keep `src/routeTree.gen.ts` generated; do not edit it. Do not add/edit Lovable-managed database migrations or commit secret values.
 
@@ -27,8 +28,10 @@ All routes render in the shared `AppShell` (except root error/not-found boundari
 
 | Route / page | Main components | User-visible behavior and data | Backend domain / current state |
 | --- | --- | --- | --- |
-| `/` Home | `HomePage`, `PwaInstallCard` | Prompt-based entry, suggested prompts, quick links, demo selectors, request tracking shortcut, recent activity, install prompt | Chat, services, tracking, activity, PWA. Prompt routing and content are local demo behavior. |
+| `/` or `/login` Public Welcome | `PublicWelcomePage` | Creates a session-only guest profile with default `CITIZEN` role; offers optional simulated Android microphone, camera, location, and notification permissions | No authentication or personal details. Permission selections are teaching UI only; Android OS permissions are not requested by this web app. |
+| `/home` Home | `HomePage`, `PwaInstallCard` | Prompt-based entry, suggested prompts, quick links, demo selectors, request tracking shortcut, recent activity, install prompt | Chat, services, tracking, activity, PWA. Prompt routing and content are local demo behavior. |
 | `/assistant` | `AssistantPage` via `PageScreen` | Conversation UI, language/subtitle/location controls, voice-oriented interaction | `POST /api/chat`, `/api/voice`; currently presentation/demo behavior. |
+| `/$page` → `integrations` | `IntegrationPlayground` | Select a simulated messaging, browser, or shopping app; step through invocation, context sharing, capability discovery, permission, confirmation, mock execution, and verification | Educational simulation only; no external application is called. |
 | `/$page` → `government` | `GovernmentServicesPage` | Service directory, categories, service cards and workflow links | `GET /api/services`; current data is `SERVICES`. |
 | `/$page` → `schemes` | `SchemesPage` | Sample schemes and benefit information | `/api/schemes`, eligibility; current data is `SCHEME_SAMPLES`. |
 | `/$page` → `education` | `EducationPage` | Scholarship, exam, course, and application guidance tiles | `/api/education/*`; current tiles are static. |
@@ -79,6 +82,8 @@ All routes render in the shared `AppShell` (except root error/not-found boundari
 Success envelope: `{ "success": true, "data": {}, "message": "...", "error": null }`. Failure envelope: `{ "success": false, "data": null, "message": "...", "error": { "code": "...", "details": "..." } }`.
 
 The model gateway must be provider-neutral. Model types are capabilities, not vendor names: `CHAT/LLM`, `INTENT_CLASSIFIER`, `EMBEDDING`, `SPEECH_TO_TEXT`, `TEXT_TO_SPEECH`, `TRANSLATION`, `OCR`, and optional `VISION`. Every adapter accepts typed input and returns typed output. Agent/business logic depends on gateway interfaces, never directly on a provider SDK. In mock mode, deterministic local adapters return clearly labeled demo responses. Model/provider names, versions, latency, and health can be surfaced to authorized operations views; API keys remain server-side secrets.
+
+The universal runtime context additionally carries input modality/source, country, language, user/device, app/screen context, location, conversation state, and explicit permissions. The capability registry advertises versioned service actions with country/language availability, input schema, permissions, and confirmation policy. Registry discovery informs planning; it never grants permission or authorizes execution by itself.
 
 ## Security and reliability requirements
 

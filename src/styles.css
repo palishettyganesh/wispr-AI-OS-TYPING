@@ -302,11 +302,11 @@
   background: var(--surface-soft);
 }
 
-.civic-hero {
+.universal-hero {
   position: relative;
   overflow: hidden;
   border-radius: 8px;
-  background: var(--primary);
+  background: linear-gradient(125deg, var(--primary), color-mix(in oklab, var(--primary) 74%, var(--info)));
   color: var(--primary-foreground);
 }
 
@@ -428,6 +428,54 @@
 @media (max-width: 560px) {
   .page-heading { align-items: flex-start; flex-direction: column; }
   .page-title { font-size: 1.8rem; }
+}
+
+.page-enter {
+  animation: app-page-enter 420ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.welcome-page {
+  isolation: isolate;
+  position: relative;
+  background-image: radial-gradient(ellipse at 14% 15%, color-mix(in oklab, var(--primary) 8%, transparent), transparent 42%), radial-gradient(ellipse at 85% 80%, color-mix(in oklab, var(--info) 8%, transparent), transparent 38%);
+}
+
+.welcome-orb {
+  position: absolute;
+  z-index: -1;
+  width: 22rem;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in oklab, var(--primary) 12%, transparent);
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: welcome-orbit 18s ease-in-out infinite alternate;
+}
+
+.welcome-orb-one { top: 8%; right: -9rem; }
+.welcome-orb-two { bottom: 10%; left: -17rem; width: 32rem; animation-delay: -8s; }
+.welcome-copy { animation: welcome-copy-enter 650ms cubic-bezier(0.2, 0.75, 0.25, 1) both; }
+.welcome-preview { animation: welcome-preview-enter 750ms 100ms cubic-bezier(0.2, 0.75, 0.25, 1) both; }
+.welcome-preview-card { transform-origin: center; transition: transform 250ms ease, box-shadow 250ms ease; }
+.welcome-preview-card:hover { transform: translateY(-3px); box-shadow: 0 28px 70px -35px color-mix(in oklab, var(--primary) 40%, transparent); }
+
+@keyframes app-page-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes welcome-copy-enter {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes welcome-preview-enter {
+  from { opacity: 0; transform: translateY(20px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes welcome-orbit {
+  from { transform: translate3d(0, -8px, 0) scale(0.96); }
+  to { transform: translate3d(-14px, 14px, 0) scale(1.04); }
 }
 
 @media (prefers-reduced-motion: reduce) {

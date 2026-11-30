@@ -16,6 +16,36 @@ dist-ssr
 .nitro
 *.local
 
+# Local environment files and credentials. Keep only safe templates in Git.
+.env
+.env.*
+!.env.example
+!.env.*.example
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+.vercel/
+.render/
+.cache/
+
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local containers, credentials, and certificate private keys
+.docker/
+secrets/
+*.pem
+*.p12
+*.pfx
+*.key
+
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars

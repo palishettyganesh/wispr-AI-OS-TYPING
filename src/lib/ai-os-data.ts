@@ -1,9 +1,27 @@
 export const PAGE_CATALOG = {
+  home: {
+    title: "AI OS Workspace",
+    description: "One interaction layer for apps, services, agents, and connected devices.",
+    eyebrow: "Universal AI workspace",
+    intro: "Start with a request. AI OS discovers the right capability and guides the action.",
+  },
+  login: {
+    title: "Welcome to AI OS",
+    description: "Public entry to a universal AI interaction layer for connected apps, services, agents, and devices.",
+    eyebrow: "Public access",
+    intro: "Enter the open demo without creating an account.",
+  },
   assistant: {
     title: "AI OS Assistant",
-    description: "Talk, type or share a document and let AI OS guide your next civic service action.",
-    eyebrow: "Your public service assistant",
+    description: "Use text, voice, or shared context to ask AI OS for help across connected apps and services.",
+    eyebrow: "Universal assistant",
     intro: "Tell AI OS what you need. We’ll find the right service and guide you through it.",
+  },
+  integrations: {
+    title: "Integration Playground",
+    description: "Explore how AI OS works across input tools, connected apps, and external services through shared context and declared capabilities.",
+    eyebrow: "Universal Action Protocol · Demo",
+    intro: "Select an integration level and follow a request from invocation through permission, action, and a verified result.",
   },
   government: {
     title: "Government Services",
@@ -184,10 +202,27 @@ export const AGENT_SAMPLES = [
 ] as const;
 
 export const ACTION_STEPS = [
-  "Request received",
+  "Input received",
   "Language and intent understood",
-  "Service agent selected",
+  "Context resolved",
+  "Capability discovered",
+  "Action planned",
   "Permission checked",
-  "Action prepared",
+  "User confirmation",
+  "Action executed",
   "Result verified",
+  "Response returned",
+] as const;
+
+export const ACTION_STEP_DETAILS = [
+  "Text · voice · camera · app · device",
+  "Normalize language and identify what the user wants",
+  "Use only user- and app-permitted context",
+  "Find a matching app or service action in the registry",
+  "List inputs, scope, provider, and expected result",
+  "Check OS, AI OS, and application permissions",
+  "Ask when an action is sensitive or changes data",
+  "Call the app capability or service adapter",
+  "Check the provider's response and final state",
+  "Return a clear result in the current experience",
 ] as const;
