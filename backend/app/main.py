@@ -35,6 +35,11 @@ def ok(data, message: str = "Request completed successfully") -> ApiResponse:
     return ApiResponse(success=True, data=data, message=message, error=None)
 
 
+@app.get("/", response_model=ApiResponse)
+async def root():
+    return ok({"service": "AI OS API", "health": "/health", "docs": "/docs"})
+
+
 @app.get("/health", response_model=ApiResponse)
 async def health():
     return ok({"backend": "healthy", "mode": "mock" if settings.mock_mode else "configured"})

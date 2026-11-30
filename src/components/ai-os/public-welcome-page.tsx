@@ -58,9 +58,8 @@ export function PublicWelcomePage() {
       <div className="welcome-orb welcome-orb-two" aria-hidden="true" />
       <div className="relative mx-auto flex min-h-screen max-w-7xl flex-col px-5 py-5 sm:px-8 sm:py-7">
         <header className="flex items-center justify-between gap-4">
-          <a href="/" className="flex items-center gap-3 text-foreground no-underline" aria-label="AI OS public access home">
-            <span className="app-brand-mark"><Sparkles aria-hidden="true" className="size-5" /></span>
-            <span><span className="block font-display text-lg font-extrabold">AI OS</span><span className="block text-[11px] text-muted-foreground">Public access prototype</span></span>
+          <a href="/" className="flex items-center text-foreground no-underline" aria-label="AI OS public access home">
+            <img src="/ai-os-banner.svg" alt="AI OS — Public access prototype" className="h-14 w-auto max-w-[60vw]" width="380" height="76" />
           </a>
           <label className="flex items-center gap-2 rounded-full border border-border bg-surface/80 px-3 py-2 text-sm shadow-sm">
             <Globe2 aria-hidden="true" className="size-4 text-primary" />
